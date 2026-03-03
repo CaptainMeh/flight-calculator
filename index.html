@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Flight Log</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f2efe9;
+    --surface: #ffffff;
+    --border: #ddd8cf;
+    --border2: #bdb6aa;
+    --accent: #1a1a2e;
+    --blue: #2d5be3;
+    --blue-light: #eef1fd;
+    --blue-border: #b0c0f5;
+    --text: #1a1a2e;
+    --muted: #9a9489;
+    --green: #1a7a4a;
+    --green-bg: #edf7f2;
+    --green-border: #a8d8be;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 390px;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 48px;
+  }
+
+  /* UTC Bar */
+  .utc-bar {
+    background: var(--surface);
+    border-bottom: 1.5px solid var(--border);
+    color: var(--text);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 10px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .utc-left {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  .utc-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .utc-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .utc-time {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    color: var(--blue);
+    text-align: center;
+  }
+
+  .date-input {
+    background: none;
+    border: none;
+    outline: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    text-align: right;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+    padding: 0;
+    margin: 0;
+    max-width: 110px;
+  }
+
+  .date-input::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+
+  .date-input::-webkit-inner-spin-button,
+  .date-input::-webkit-clear-button {
+    display: none;
+  }
+
+  /* Header */
+  header {
+    padding: 24px 22px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-sub {
+    font-size: 9px;
+    letter-spacing: 0.24em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+
+  h1 span { color: var(--blue); }
+
+  /* Main */
+  main {
+    padding: 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+  }
+
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 0.22em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 8px;
+    margin-bottom: -2px;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* Number inputs */
+  .field { display: flex; flex-direction: column; gap: 5px; }
+
+  .field-label {
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .field input {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text);
+    width: 100%;
+    outline: none;
+    transition: border 0.15s, box-shadow 0.15s;
+    -webkit-appearance: none;
+  }
+
+  .field input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(45,91,227,0.1);
+  }
+
+  .field input::placeholder {
+    color: var(--border2);
+    font-weight: 300;
+  }
+
+  /* Drum Picker */
+  .time-field { display: flex; flex-direction: column; gap: 5px; }
+
+  .time-picker {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    height: 52px;
+    overflow: hidden;
+    transition: border 0.15s, box-shadow 0.15s;
+    position: relative;
+  }
+
+  .time-picker:focus-within {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(45,91,227,0.1);
+  }
+
+  .time-picker.auto-filled {
+    border-color: var(--green-border);
+    background: var(--green-bg);
+  }
+
+  .drum {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: ns-resize;
+    user-select: none;
+    touch-action: none;
+    position: relative;
+  }
+
+  .drum-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1;
+    pointer-events: none;
+    transition: transform 0.08s ease, opacity 0.08s ease;
+  }
+
+  .time-picker.auto-filled .drum-val {
+    color: var(--green);
+  }
+
+  .drum-sep {
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--muted);
+    user-select: none;
+    margin: 0 2px;
+    pointer-events: none;
+  }
+
+  .time-picker.auto-filled .drum-sep {
+    color: var(--green);
+  }
+
+  /* Top/bottom hint arrows on drum */
+  .drum::before,
+  .drum::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    opacity: 0.18;
+    pointer-events: none;
+  }
+  .drum::before {
+    top: 4px;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-bottom: 5px solid var(--text);
+  }
+  .drum::after {
+    bottom: 4px;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid var(--text);
+  }
+
+  /* Divider */
+  .divider { height: 1px; background: var(--border); margin: 6px 0; }
+
+  /* Result Card */
+  .result-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 18px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+    transition: all 0.32s cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  .result-card.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  .res-label {
+    font-size: 8px;
+    letter-spacing: 0.22em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .res-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 46px;
+    line-height: 1;
+    color: var(--text);
+    letter-spacing: 0.02em;
+  }
+
+  .res-val.blue { color: var(--blue); }
+
+  .res-unit {
+    font-size: 8px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    margin-top: 3px;
+  }
+
+  /* Clear */
+  .clear-btn {
+    background: none;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 13px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.15s;
+    margin-top: 4px;
+  }
+  .clear-btn:active { background: var(--surface); color: var(--text); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- UTC Bar -->
+  <div class="utc-bar">
+    <div class="utc-left">
+      <div class="utc-label">UTC</div>
+    </div>
+    <div class="utc-time" id="utc-clock">--:--:--</div>
+    <div class="utc-right">
+      <input type="date" id="flight-date" class="date-input">
+    </div>
+  </div>
+
+  <header>
+    <div class="header-sub">Flight Calculator</div>
+    <h1>FLIGHT <span>LOG</span></h1>
+  </header>
+
+  <main>
+
+    <div class="section-label">Hobbs Meter</div>
+    <div class="two-col">
+      <div class="field">
+        <div class="field-label">Initial Hobbs</div>
+        <input type="text" id="h-init" placeholder="0.0" inputmode="decimal" oninput="calc()">
+      </div>
+      <div class="field">
+        <div class="field-label">Final Hobbs</div>
+        <input type="text" id="h-final" placeholder="0.0" inputmode="decimal" oninput="calc()">
+      </div>
+    </div>
+
+    <div class="section-label">Times (UTC)</div>
+    <div class="two-col">
+
+      <div class="time-field">
+        <div class="field-label">Departure</div>
+        <div class="time-picker" id="dep-picker">
+          <div class="drum" id="dh"><div class="drum-val" id="dh-v">00</div></div>
+          <div class="drum-sep">:</div>
+          <div class="drum" id="dm"><div class="drum-val" id="dm-v">00</div></div>
+        </div>
+      </div>
+
+      <div class="time-field">
+        <div class="field-label">Arrival</div>
+        <div class="time-picker" id="arr-picker">
+          <div class="drum" id="ah"><div class="drum-val" id="ah-v">00</div></div>
+          <div class="drum-sep">:</div>
+          <div class="drum" id="am"><div class="drum-val" id="am-v">00</div></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="result-card" id="result-card">
+      <div>
+        <div class="res-label">Duration</div>
+        <div class="res-val" id="r-duration">—</div>
+        <div class="res-unit">Decimal Hrs</div>
+      </div>
+      <div>
+        <div class="res-label">Flight Time</div>
+        <div class="res-val blue" id="r-flight">—</div>
+        <div class="res-unit">H : Min</div>
+      </div>
+    </div>
+
+    <button class="clear-btn" onclick="clearAll()">↺ &nbsp;Clear All</button>
+
+  </main>
+</div>
+
+<script>
+// ── UTC Clock ─────────────────────────────────────────────
+const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const DAYS   = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+function tickUTC() {
+  const n = new Date();
+  document.getElementById('utc-clock').textContent =
+    [n.getUTCHours(), n.getUTCMinutes()].map(x => String(x).padStart(2,'0')).join(':');
+}
+tickUTC(); setInterval(tickUTC, 1000);
+
+// Set today's date as default
+const today = new Date();
+const yyyy = today.getFullYear();
+const mm = String(today.getMonth()+1).padStart(2,'0');
+const dd = String(today.getDate()).padStart(2,'0');
+document.getElementById('flight-date').value = `${yyyy}-${mm}-${dd}`;
+
+// ── Drum state ────────────────────────────────────────────
+const S = { dh: null, dm: null, ah: today.getUTCHours(), am: today.getUTCMinutes() };
+
+// Prefill arrival drums with current UTC time
+document.getElementById('ah-v').textContent = String(today.getUTCHours()).padStart(2,'0');
+document.getElementById('am-v').textContent = String(today.getUTCMinutes()).padStart(2,'0');
+
+function setAutoStyle(pickerId, on) {
+  const el = document.getElementById(pickerId);
+  on ? el.classList.add('auto-filled') : el.classList.remove('auto-filled');
+}
+
+function applyTime(which, totalMin) {
+  totalMin = ((totalMin % 1440) + 1440) % 1440;
+  const h = Math.floor(totalMin / 60), m = totalMin % 60;
+  if (which === 'dep') {
+    S.dh = h; S.dm = m;
+    document.getElementById('dh-v').textContent = String(h).padStart(2,'0');
+    document.getElementById('dm-v').textContent = String(m).padStart(2,'0');
+    setAutoStyle('dep-picker', true);
+  } else {
+    S.ah = h; S.am = m;
+    document.getElementById('ah-v').textContent = String(h).padStart(2,'0');
+    document.getElementById('am-v').textContent = String(m).padStart(2,'0');
+    setAutoStyle('arr-picker', true);
+  }
+}
+
+// ── Generic drum setup with sync callback ─────────────────
+function setupDrum(drumId, stateKey, max, displayId, onSet) {
+  const el = document.getElementById(drumId);
+  let startY, startV, didMove;
+  function get() { return S[stateKey] ?? 0; }
+  function set(v) {
+    v = ((v % (max+1)) + (max+1)) % (max+1);
+    S[stateKey] = v;
+    document.getElementById(displayId).textContent = String(v).padStart(2,'0');
+    if (onSet) onSet();
+    calc();
+  }
+  el.addEventListener('touchstart', e => { startY = e.touches[0].clientY; startV = get(); didMove = false; }, { passive: true });
+  el.addEventListener('touchmove', e => { const dy = startY - e.touches[0].clientY; if (Math.abs(dy) > 4) { didMove = true; set(startV + Math.round(dy / 20)); } }, { passive: true });
+  el.addEventListener('touchend', () => { if (!didMove) set(get() + 1); });
+  el.addEventListener('mousedown', e => {
+    startY = e.clientY; startV = get(); didMove = false;
+    const move = ev => { const dy = startY - ev.clientY; if (Math.abs(dy) > 4) { didMove = true; set(startV + Math.round(dy / 20)); } };
+    const up = () => { if (!didMove) set(get() + 1); window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+    window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+  });
+  el.addEventListener('wheel', e => { e.preventDefault(); set(get() + (e.deltaY > 0 ? 1 : -1)); }, { passive: false });
+}
+
+function syncArrFromDep() {
+  const hi = parseFloat(document.getElementById('h-init').value.replace(',','.'));
+  const hf = parseFloat(document.getElementById('h-final').value.replace(',','.'));
+  if (!isNaN(hi) && !isNaN(hf) && hf > hi) {
+    applyTime('arr', (S.dh ?? 0) * 60 + (S.dm ?? 0) + Math.round((hf - hi) * 60));
+  }
+}
+
+function syncDepFromArr() {
+  const hi = parseFloat(document.getElementById('h-init').value.replace(',','.'));
+  const hf = parseFloat(document.getElementById('h-final').value.replace(',','.'));
+  if (!isNaN(hi) && !isNaN(hf) && hf > hi) {
+    applyTime('dep', (S.ah ?? 0) * 60 + (S.am ?? 0) - Math.round((hf - hi) * 60));
+  }
+}
+
+setupDrum('dh', 'dh', 23, 'dh-v', syncArrFromDep);
+setupDrum('dm', 'dm', 59, 'dm-v', syncArrFromDep);
+setupDrum('ah', 'ah', 23, 'ah-v', syncDepFromArr);
+setupDrum('am', 'am', 59, 'am-v', syncDepFromArr);
+
+// ── Main calc ─────────────────────────────────────────────
+function calc() {
+  const hi = parseFloat(document.getElementById('h-init').value.replace(',','.'));
+  const hf = parseFloat(document.getElementById('h-final').value.replace(',','.'));
+
+  const hobbsOk = !isNaN(hi) && !isNaN(hf) && hf > hi;
+  const hobbsDiff = hobbsOk ? hf - hi : null;
+  const hobbsMin  = hobbsOk ? Math.round(hobbsDiff * 60) : null;
+
+  const depSet = S.dh !== null || S.dm !== null;
+  const arrSet = S.ah !== null || S.am !== null;
+
+  const depMin = (S.dh ?? 0) * 60 + (S.dm ?? 0);
+  const arrMin = (S.ah ?? 0) * 60 + (S.am ?? 0);
+
+  // Auto-fill from hobbs only if one side is missing
+  if (hobbsOk && arrSet && !depSet) applyTime('dep', arrMin - hobbsMin);
+  if (hobbsOk && depSet && !arrSet) applyTime('arr', depMin + hobbsMin);
+
+  let any = false;
+
+  if (hobbsOk) {
+    const hh = Math.floor(hobbsMin / 60), hm = hobbsMin % 60;
+    document.getElementById('r-flight').textContent = `${hh}:${String(hm).padStart(2,'0')}`;
+    any = true;
+  } else {
+    document.getElementById('r-flight').textContent = '—';
+  }
+
+  const finalDepMin = (S.dh ?? 0) * 60 + (S.dm ?? 0);
+  const finalArrMin = (S.ah ?? 0) * 60 + (S.am ?? 0);
+  // Re-evaluate after potential applyTime calls above
+  const timesOk = (S.dh !== null || S.dm !== null) && (S.ah !== null || S.am !== null);
+
+  if (timesOk) {
+    let blockMin = finalArrMin - finalDepMin;
+    if (blockMin < 0) blockMin += 1440;
+    document.getElementById('r-duration').textContent = (blockMin / 60).toFixed(1);
+    any = true;
+  } else {
+    document.getElementById('r-duration').textContent = '—';
+  }
+
+  const card = document.getElementById('result-card');
+  any ? card.classList.add('visible') : card.classList.remove('visible');
+}
+
+// ── Clear ─────────────────────────────────────────────────
+function clearAll() {
+  document.getElementById('h-init').value = '';
+  document.getElementById('h-final').value = '';
+  S.dh = S.dm = S.ah = S.am = null;
+  ['dh-v','dm-v','ah-v','am-v'].forEach(id => document.getElementById(id).textContent = '00');
+  setAutoStyle('dep-picker', false);
+  setAutoStyle('arr-picker', false);
+  ['r-flight','r-duration'].forEach(id => document.getElementById(id).textContent = '—');
+  document.getElementById('result-card').classList.remove('visible');
+}
+</script>
+</body>
+</html>
